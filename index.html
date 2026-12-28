@@ -267,39 +267,27 @@ worker = await Tesseract.createWorker(
 
       const page = await pdf.getPage(pageNumber);
 
-      // First try normal PDF text extraction.
-      const content = await page.getTextContent();
+// Always use OCR for scanned and photographed PDF pages.
+const viewport = page.getViewport({ scale: 3 });
 
-      const normalText = content.items
-        .map(item => item.str)
-        .join(" ")
-        .trim();
+const canvas = document.createElement("canvas");
+const context = canvas.getContext("2d");
 
-      let pageText = normalText;
+canvas.width = Math.ceil(viewport.width);
+canvas.height = Math.ceil(viewport.height);
 
-      // If no selectable text exists, use OCR.
-      if (normalText.length < 50) {
+await page.render({
+  canvasContext: context,
+  viewport: viewport
+}).promise;
 
-        const viewport = page.getViewport({ scale: 2.5 });
+const result = await worker.recognize(canvas);
 
-        const canvas = document.createElement("canvas");
-        const context = canvas.getContext("2d");
+const pageText = result.data.text.trim();
 
-        canvas.width = Math.ceil(viewport.width);
-        canvas.height = Math.ceil(viewport.height);
-
-        await page.render({
-          canvasContext: context,
-          viewport: viewport
-        }).promise;
-
-        const result = await worker.recognize(canvas);
-
-        pageText = result.data.text.trim();
-
-        canvas.width = 0;
-        canvas.height = 0;
-      }
+canvas.width = 0;
+canvas.height = 0;
+      
 
       allText +=
         "\n\n--- Page " + pageNumber + " ---\n\n" +
