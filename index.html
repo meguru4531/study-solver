@@ -150,7 +150,7 @@ footer {
   <input
     type="file"
     id="pdfFile"
-    accept=".pdf,application/pdf"
+    accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"
   >
 
   <button id="readButton" onclick="readPDF()">
@@ -317,9 +317,13 @@ async function readPDF() {
     return;
   }
 
-  if (!file.name.toLowerCase().endsWith(".pdf")) {
-    statusText.textContent = "Please select a PDF file.";
-    return;
+  const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+const isImage = file.type.startsWith("image/") || /\.(jpe?g|png|webp)$/i.test(file.name);
+
+if (!isPdf && !isImage) {
+  statusText.textContent = "Please select a PDF file or a JPG/PNG/WebP photo.";
+  return;
+}
   }
 
   if (file.size > 25 * 1024 * 1024) {
@@ -341,75 +345,122 @@ async function readPDF() {
       data: new Uint8Array(buffer)
     }).promise;
 
-    if (pdf.numPages > 30) {
-      throw new Error(
-        "This first version supports up to 30 pages per PDF. Please try a shorter PDF."
-      );
-    }
 
-    statusText.textContent =
-      "PDF opened: " + pdf.numPages + " pages. Starting Gemini AI reading...";
+   if (isImage) {
+      statusText.textContent = "Loading photo...";
 
-    let allText = "";
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Could not read the photo file."));
+        reader.readAsDataURL(file);
+      });
 
-    for (let pageNumber = 1;
-         pageNumber <= pdf.numPages;
-         pageNumber++) {
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("Could not load the photo."));
+        image.src = dataUrl;
+      });
 
-      statusText.textContent =
-        "Rendering page " + pageNumber +
-        " of " + pdf.numPages + "...";
-
-      const page = await pdf.getPage(pageNumber);
-
-      // Keep handwriting sharp while preventing huge image sizes on phone-photo PDFs
-      const rawViewport = page.getViewport({ scale: 2 });
       const maxSide = 1800;
-      const longestSide = Math.max(rawViewport.width, rawViewport.height);
-      const finalScale = longestSide > maxSide ? (2 * maxSide) / longestSide : 2;
-      const viewport = page.getViewport({ scale: finalScale });
+      const longestSide = Math.max(img.width, img.height);
+      const scale = longestSide > maxSide ? maxSide / longestSide : 1;
 
       const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+
       const context = canvas.getContext("2d");
-
-      canvas.width = Math.ceil(viewport.width);
-      canvas.height = Math.ceil(viewport.height);
-
-      // Fill white so transparent PDF backgrounds don't turn black in JPEG
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-      await page.render({
-        canvasContext: context,
-        viewport: viewport
-      }).promise;
-
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-      const base64Image = dataUrl.split(",")[1];
-
+      const base64Image = canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
       canvas.width = 0;
       canvas.height = 0;
 
+      statusText.textContent = "Reading handwriting from photo with Gemini AI...";
+      const photoText = await readPageWithGemini(base64Image, apiKey);
+
+      output.value = photoText;
+      progress.value = 100;
+    } else {
+      statusText.textContent = "Opening PDF...";
+
+      const buffer = await file.arrayBuffer();
+
+      const pdf = await pdfjsLib.getDocument({
+        data: new Uint8Array(buffer)
+      }).promise;
+
+      if (pdf.numPages > 30) {
+        throw new Error(
+          "This first version supports up to 30 pages per PDF. Please try a shorter PDF."
+        );
+      }
+
       statusText.textContent =
-        "Reading handwriting on page " + pageNumber +
-        " of " + pdf.numPages + " with Gemini AI...";
+        "PDF opened: " + pdf.numPages + " pages. Starting Gemini AI reading...";
 
-      const pageText = await readPageWithGemini(base64Image, apiKey);
+      let allText = "";
 
-      allText +=
-        "\n\n--- Page " + pageNumber + " ---\n\n" +
-        pageText;
+      for (let pageNumber = 1;
+           pageNumber <= pdf.numPages;
+           pageNumber++) {
 
-      output.value = allText.trimStart();
-
-      progress.value = (pageNumber / pdf.numPages) * 100;
-
-      // Short pause between pages to help stay within free-tier limits
-      if (pageNumber < pdf.numPages) {
         statusText.textContent =
-          "Finished page " + pageNumber + " of " + pdf.numPages +
-          ". Waiting a few seconds before next page...";
-        await wait(DELAY_BETWEEN_PAGES_MS);
+          "Rendering page " + pageNumber +
+          " of " + pdf.numPages + "...";
+
+        const page = await pdf.getPage(pageNumber);
+
+        const rawViewport = page.getViewport({ scale: 2 });
+        const maxSide = 1800;
+        const longestSide = Math.max(rawViewport.width, rawViewport.height);
+        const finalScale = longestSide > maxSide ? (2 * maxSide) / longestSide : 2;
+        const viewport = page.getViewport({ scale: finalScale });
+
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+
+        await page.render({
+          canvasContext: context,
+          viewport: viewport
+        }).promise;
+
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        const base64Image = dataUrl.split(",")[1];
+
+        canvas.width = 0;
+        canvas.height = 0;
+
+        statusText.textContent =
+          "Reading handwriting on page " + pageNumber +
+          " of " + pdf.numPages + " with Gemini AI...";
+
+        const pageText = await readPageWithGemini(base64Image, apiKey);
+
+        allText +=
+          "\n\n--- Page " + pageNumber + " ---\n\n" +
+          pageText;
+
+        output.value = allText.trimStart();
+
+        progress.value = (pageNumber / pdf.numPages) * 100;
+
+        if (pageNumber < pdf.numPages) {
+          statusText.textContent =
+            "Finished page " + pageNumber + " of " + pdf.numPages +
+            ". Waiting a few seconds before next page...";
+          await wait(DELAY_BETWEEN_PAGES_MS);
+        }
       }
     }
 
