@@ -2,99 +2,132 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Study Solver | Smart Learning</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: Arial, sans-serif;
-      background: #0b1120;
-      color: white;
-      line-height: 1.6;
-    }
-    header {
-      padding: 20px;
-      background: #111c33;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    header h2 { color: #60a5fa; }
-    nav a {
-      color: white;
-      text-decoration: none;
-      margin-left: 12px;
-      font-size: 14px;
-    }
-    .hero {
-      text-align: center;
-      padding: 65px 20px;
-    }
-    .hero h1 {
-      font-size: clamp(32px, 7vw, 52px);
-      margin-bottom: 15px;
-    }
-    .hero h1 span { color: #60a5fa; }
-    .hero p { color: #b7c4d8; }
-    .btn {
-      display: inline-block;
-      background: #2563eb;
-      color: white;
-      padding: 12px 22px;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      margin-top: 20px;
-      text-decoration: none;
-    }
-    .container {
-      max-width: 1000px;
-      margin: auto;
-      padding: 25px 18px;
-    }
-    .section-title { margin-bottom: 20px; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-    }
-    .card {
-      background: #15223a;
-      border: 1px solid #293b59;
-      border-radius: 12px;
-      padding: 22px;
-    }
-    .card h3 { margin-bottom: 8px; color: #93c5fd; }
-    .card p { color: #b7c4d8; font-size: 14px; }
-    .upload {
-      margin-top: 30px;
-      padding: 25px;
-      background: #15223a;
-      border-radius: 12px;
-    }
-    input, textarea {
-      width: 100%;
-      padding: 12px;
-      margin-top: 12px;
-      background: #0b1120;
-      color: white;
-      border: 1px solid #52627a;
-      border-radius: 7px;
-    }
-    footer {
-      text-align: center;
-      padding: 30px;
-      color: #94a3b8;
-    }
-    @media(max-width: 500px) {
-      nav { width: 100%; }
-      nav a { margin-right: 12px; margin-left: 0; }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Solver | Smart Learning</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: Arial, sans-serif;
+  background: #0b1120;
+  color: white;
+  line-height: 1.6;
+}
+
+header {
+  background: #111c33;
+  padding: 18px 5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+header h2 { color: #60a5fa; }
+
+nav a {
+  color: white;
+  text-decoration: none;
+  margin-left: 15px;
+  font-size: 14px;
+}
+
+.hero {
+  text-align: center;
+  padding: 60px 18px;
+}
+
+.hero h1 {
+  font-size: clamp(30px, 6vw, 48px);
+  margin-bottom: 12px;
+}
+
+.hero span { color: #60a5fa; }
+
+.hero p { color: #b7c4d8; }
+
+.container {
+  max-width: 1000px;
+  margin: auto;
+  padding: 25px 18px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.card, .upload {
+  background: #15223a;
+  border: 1px solid #293b59;
+  border-radius: 12px;
+  padding: 22px;
+}
+
+.card h3 { color: #93c5fd; margin-bottom: 8px; }
+.card p, .upload p { color: #b7c4d8; font-size: 14px; }
+
+.upload { margin-top: 30px; }
+
+input[type="file"] {
+  display: block;
+  width: 100%;
+  margin: 18px 0;
+  color: white;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 12px 20px;
+  cursor: pointer;
+  margin: 8px 5px 8px 0;
+  font-size: 14px;
+}
+
+button:hover { background: #1d4ed8; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+#status {
+  margin-top: 12px;
+  color: #93c5fd;
+  overflow-wrap: anywhere;
+}
+
+#pdfText {
+  width: 100%;
+  min-height: 260px;
+  margin-top: 18px;
+  padding: 15px;
+  background: #0b1120;
+  color: #e2e8f0;
+  border: 1px solid #52627a;
+  border-radius: 8px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+footer {
+  text-align: center;
+  padding: 30px;
+  color: #94a3b8;
+}
+
+@media(max-width: 500px) {
+  nav { width: 100%; }
+  nav a { margin-left: 0; margin-right: 12px; }
+}
+</style>
 </head>
+
 <body>
 
 <header>
@@ -102,54 +135,71 @@
   <nav>
     <a href="#home">Home</a>
     <a href="#features">Features</a>
-    <a href="#dashboard">Dashboard</a>
+    <a href="#dashboard">PDF Reader</a>
   </nav>
 </header>
 
 <section class="hero" id="home">
   <h1>Study Smarter with <span>Study Solver</span></h1>
-  <p>Your learning companion for Diploma, Polytechnic, ITI and School.</p>
-  <a href="#features" class="btn">Explore Features</a>
+  <p>Your learning companion for Diploma, Polytechnic, ITI and School students.</p>
 </section>
 
-<main class="container" id="features">
-  <h2 class="section-title">What can you do?</h2>
+<main class="container">
+
+<section id="features">
+  <h2 style="margin-bottom:20px;">Study Tools</h2>
 
   <div class="grid">
     <div class="card">
-      <h3>📄 PDF Notes</h3>
-      <p>Select your study PDF and prepare it for learning.</p>
+      <h3>📄 PDF Reader</h3>
+      <p>Extract text from your study PDFs.</p>
     </div>
     <div class="card">
       <h3>📝 Notes Generator</h3>
-      <p>Prepare easy-to-understand study notes.</p>
+      <p>Easy-language notes are coming next.</p>
     </div>
     <div class="card">
       <h3>🤖 Ask AI</h3>
-      <p>Ask questions and get helpful explanations.</p>
+      <p>AI question answering is coming next.</p>
     </div>
     <div class="card">
       <h3>🎯 Quiz Generator</h3>
-      <p>Practice questions to test your understanding.</p>
+      <p>Quiz generation is coming next.</p>
     </div>
     <div class="card">
       <h3>📚 Exam Preparation</h3>
-      <p>Prepare important practice questions.</p>
+      <p>Exam practice tools are coming next.</p>
     </div>
     <div class="card">
       <h3>⚡ Quick Revision</h3>
-      <p>Review important topics before exams.</p>
+      <p>Revision tools are coming next.</p>
     </div>
   </div>
+</section>
 
-  <section class="upload" id="dashboard">
-    <h2>Student Dashboard</h2>
-    <p>Select a PDF to get started.</p>
-    <input type="file" id="pdfFile" accept=".pdf,application/pdf">
-    <p id="fileStatus">No PDF selected yet.</p>
-    <button class="btn" onclick="showMessage()">Get Started</button>
-    <p id="message"></p>
-  </section>
+<section class="upload" id="dashboard">
+  <h2>📄 Study Solver PDF Reader</h2>
+  <p>Select a PDF textbook or notes file from your computer.</p>
+
+  <input
+    type="file"
+    id="pdfFile"
+    accept=".pdf,application/pdf"
+  >
+
+  <button id="readButton" onclick="readPDF()">Read PDF</button>
+
+  <p id="status">No PDF selected yet.</p>
+
+  <h3 style="margin-top:20px;">Extracted PDF Text</h3>
+
+  <textarea
+    id="pdfText"
+    placeholder="Your PDF text will appear here..."
+    readonly
+  ></textarea>
+</section>
+
 </main>
 
 <footer>
@@ -157,19 +207,90 @@
 </footer>
 
 <script>
-  const fileInput = document.getElementById("pdfFile");
-  fileInput.addEventListener("change", function() {
-    const file = this.files[0];
-    document.getElementById("fileStatus").textContent =
-      file ? "Selected: " + file.name : "No PDF selected yet.";
-  });
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-  function showMessage() {
-    const file = fileInput.files[0];
-    document.getElementById("message").textContent = file
-      ? "PDF selected successfully! AI processing will be added in a later version."
-      : "Please select a PDF first.";
+const fileInput = document.getElementById("pdfFile");
+const statusText = document.getElementById("status");
+const pdfText = document.getElementById("pdfText");
+const readButton = document.getElementById("readButton");
+
+fileInput.addEventListener("change", function() {
+  const file = this.files[0];
+
+  pdfText.value = "";
+
+  statusText.textContent = file
+    ? "Selected: " + file.name
+    : "No PDF selected yet.";
+});
+
+async function readPDF() {
+  const file = fileInput.files[0];
+
+  if (!file) {
+    statusText.textContent = "Please select a PDF first.";
+    return;
   }
+
+  if (file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")) {
+    statusText.textContent = "Please select a valid PDF file.";
+    return;
+  }
+
+  readButton.disabled = true;
+  pdfText.value = "";
+  statusText.textContent = "Reading your PDF... Please wait.";
+
+  try {
+    const buffer = await file.arrayBuffer();
+
+    const pdf = await pdfjsLib.getDocument({
+      data: new Uint8Array(buffer)
+    }).promise;
+
+    let fullText = "";
+
+    for (let pageNumber = 1;
+         pageNumber <= pdf.numPages;
+         pageNumber++) {
+
+      statusText.textContent =
+        "Reading page " + pageNumber + " of " + pdf.numPages + "...";
+
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent();
+
+      const pageText = content.items
+        .map(item => item.str)
+        .join(" ");
+
+      fullText +=
+        "\n\n--- Page " + pageNumber + " ---\n\n" +
+        pageText;
+    }
+
+    pdfText.value = fullText;
+
+    if (!fullText.trim()) {
+      statusText.textContent =
+        "PDF opened, but no selectable text was found. This may be a scanned PDF.";
+    } else {
+      statusText.textContent =
+        "Success! Read " + pdf.numPages +
+        " pages and extracted " + fullText.length +
+        " characters.";
+    }
+
+  } catch (error) {
+    console.error(error);
+    statusText.textContent =
+      "Could not read this PDF. Please try another PDF.";
+  } finally {
+    readButton.disabled = false;
+  }
+}
 </script>
 
 </body>
