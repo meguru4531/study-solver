@@ -3,15 +3,17 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Study Solver | Smart Learning</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Solver | PDF Reader</title>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
+* { box-sizing: border-box; }
 
 body {
+  margin: 0;
   font-family: Arial, sans-serif;
   background: #0b1120;
   color: white;
@@ -23,107 +25,92 @@ header {
   padding: 18px 5%;
   display: flex;
   justify-content: space-between;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px;
 }
 
-header h2 { color: #60a5fa; }
+header h2 { color: #60a5fa; margin: 0; }
 
 nav a {
   color: white;
   text-decoration: none;
-  margin-left: 15px;
-  font-size: 14px;
+  margin-left: 12px;
 }
 
 .hero {
   text-align: center;
-  padding: 60px 18px;
-}
-
-.hero h1 {
-  font-size: clamp(30px, 6vw, 48px);
-  margin-bottom: 12px;
+  padding: 45px 15px;
 }
 
 .hero span { color: #60a5fa; }
 
-.hero p { color: #b7c4d8; }
-
 .container {
-  max-width: 1000px;
+  max-width: 950px;
   margin: auto;
-  padding: 25px 18px;
+  padding: 20px;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-}
-
-.card, .upload {
+.card {
   background: #15223a;
   border: 1px solid #293b59;
   border-radius: 12px;
   padding: 22px;
-}
-
-.card h3 { color: #93c5fd; margin-bottom: 8px; }
-.card p, .upload p { color: #b7c4d8; font-size: 14px; }
-
-.upload { margin-top: 30px; }
-
-input[type="file"] {
-  display: block;
-  width: 100%;
-  margin: 18px 0;
-  color: white;
+  margin-bottom: 20px;
 }
 
 button {
   background: #2563eb;
   color: white;
-  border: none;
+  border: 0;
   border-radius: 8px;
   padding: 12px 20px;
   cursor: pointer;
   margin: 8px 5px 8px 0;
-  font-size: 14px;
 }
 
-button:hover { background: #1d4ed8; }
-button:disabled { opacity: 0.5; cursor: not-allowed; }
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+input {
+  display: block;
+  margin: 18px 0;
+  max-width: 100%;
+}
 
 #status {
-  margin-top: 12px;
   color: #93c5fd;
   overflow-wrap: anywhere;
 }
 
-#pdfText {
+progress {
   width: 100%;
-  min-height: 260px;
-  margin-top: 18px;
-  padding: 15px;
+  height: 15px;
+  accent-color: #3b82f6;
+}
+
+textarea {
+  width: 100%;
+  min-height: 350px;
   background: #0b1120;
-  color: #e2e8f0;
+  color: white;
   border: 1px solid #52627a;
   border-radius: 8px;
-  resize: vertical;
-  line-height: 1.6;
+  padding: 14px;
+  font-size: 15px;
+  line-height: 1.7;
 }
 
 footer {
   text-align: center;
-  padding: 30px;
+  padding: 25px;
   color: #94a3b8;
 }
 
-@media(max-width: 500px) {
-  nav { width: 100%; }
-  nav a { margin-left: 0; margin-right: 12px; }
+.small {
+  color: #b7c4d8;
+  font-size: 13px;
 }
 </style>
 </head>
@@ -134,52 +121,21 @@ footer {
   <h2>📘 Study Solver</h2>
   <nav>
     <a href="#home">Home</a>
-    <a href="#features">Features</a>
-    <a href="#dashboard">PDF Reader</a>
+    <a href="#reader">PDF Reader</a>
   </nav>
 </header>
 
 <section class="hero" id="home">
   <h1>Study Smarter with <span>Study Solver</span></h1>
-  <p>Your learning companion for Diploma, Polytechnic, ITI and School students.</p>
+  <p>Read English and Hindi study PDFs with OCR.</p>
 </section>
 
 <main class="container">
 
-<section id="features">
-  <h2 style="margin-bottom:20px;">Study Tools</h2>
+<section class="card" id="reader">
+  <h2>📄 PDF Reader + OCR</h2>
 
-  <div class="grid">
-    <div class="card">
-      <h3>📄 PDF Reader</h3>
-      <p>Extract text from your study PDFs.</p>
-    </div>
-    <div class="card">
-      <h3>📝 Notes Generator</h3>
-      <p>Easy-language notes are coming next.</p>
-    </div>
-    <div class="card">
-      <h3>🤖 Ask AI</h3>
-      <p>AI question answering is coming next.</p>
-    </div>
-    <div class="card">
-      <h3>🎯 Quiz Generator</h3>
-      <p>Quiz generation is coming next.</p>
-    </div>
-    <div class="card">
-      <h3>📚 Exam Preparation</h3>
-      <p>Exam practice tools are coming next.</p>
-    </div>
-    <div class="card">
-      <h3>⚡ Quick Revision</h3>
-      <p>Revision tools are coming next.</p>
-    </div>
-  </div>
-</section>
-
-<section class="upload" id="dashboard">
-  <h2>📄 Study Solver PDF Reader</h2>
-  <p>Select a PDF textbook or notes file from your computer.</p>
+  <p>Select your scanned textbook or PDF notes.</p>
 
   <input
     type="file"
@@ -187,17 +143,32 @@ footer {
     accept=".pdf,application/pdf"
   >
 
-  <button id="readButton" onclick="readPDF()">Read PDF</button>
+  <button id="readButton" onclick="readPDF()">
+    Read PDF
+  </button>
 
   <p id="status">No PDF selected yet.</p>
 
-  <h3 style="margin-top:20px;">Extracted PDF Text</h3>
+  <progress id="progress" value="0" max="100"></progress>
+
+  <p class="small">
+    English + Hindi recognition.
+    Processing happens in your browser.
+  </p>
+</section>
+
+<section class="card">
+  <h2>Extracted Text</h2>
 
   <textarea
     id="pdfText"
-    placeholder="Your PDF text will appear here..."
+    placeholder="Your extracted PDF text will appear here..."
     readonly
   ></textarea>
+
+  <button id="copyButton" onclick="copyText()">
+    Copy Text
+  </button>
 </section>
 
 </main>
@@ -208,20 +179,20 @@ footer {
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc =
-  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
 const fileInput = document.getElementById("pdfFile");
 const statusText = document.getElementById("status");
-const pdfText = document.getElementById("pdfText");
+const output = document.getElementById("pdfText");
+const progress = document.getElementById("progress");
 const readButton = document.getElementById("readButton");
 
-fileInput.addEventListener("change", function() {
-  const file = this.files[0];
+fileInput.addEventListener("change", () => {
+  output.value = "";
+  progress.value = 0;
 
-  pdfText.value = "";
-
-  statusText.textContent = file
-    ? "Selected: " + file.name
+  statusText.textContent = fileInput.files[0]
+    ? "Selected: " + fileInput.files[0].name
     : "No PDF selected yet.";
 });
 
@@ -233,62 +204,144 @@ async function readPDF() {
     return;
   }
 
-  if (file.type !== "application/pdf" &&
-      !file.name.toLowerCase().endsWith(".pdf")) {
-    statusText.textContent = "Please select a valid PDF file.";
+  if (!file.name.toLowerCase().endsWith(".pdf")) {
+    statusText.textContent = "Please select a PDF file.";
+    return;
+  }
+
+  if (file.size > 25 * 1024 * 1024) {
+    statusText.textContent =
+      "This version supports PDFs up to 25 MB. Try a smaller file.";
     return;
   }
 
   readButton.disabled = true;
-  pdfText.value = "";
-  statusText.textContent = "Reading your PDF... Please wait.";
+  output.value = "";
+  progress.value = 0;
+
+  let worker = null;
 
   try {
+    statusText.textContent = "Opening PDF...";
+
     const buffer = await file.arrayBuffer();
 
     const pdf = await pdfjsLib.getDocument({
       data: new Uint8Array(buffer)
     }).promise;
 
-    let fullText = "";
+    if (pdf.numPages > 30) {
+      throw new Error(
+        "This first version supports up to 30 pages per PDF. Please try a shorter PDF."
+      );
+    }
+
+    statusText.textContent =
+      "PDF opened: " + pdf.numPages + " pages. Starting OCR...";
+
+    // Create one worker for both English and Hindi.
+    worker = await Tesseract.createWorker(
+      ["eng", "hin"],
+      1,
+      {
+        logger: message => {
+          if (message.status === "recognizing text") {
+            statusText.textContent =
+              "Recognizing text: " +
+              Math.round(message.progress * 100) + "%";
+          }
+        }
+      }
+    );
+
+    let allText = "";
 
     for (let pageNumber = 1;
          pageNumber <= pdf.numPages;
          pageNumber++) {
 
       statusText.textContent =
-        "Reading page " + pageNumber + " of " + pdf.numPages + "...";
+        "Processing page " + pageNumber +
+        " of " + pdf.numPages + "...";
 
       const page = await pdf.getPage(pageNumber);
+
+      // First try normal PDF text extraction.
       const content = await page.getTextContent();
 
-      const pageText = content.items
+      const normalText = content.items
         .map(item => item.str)
-        .join(" ");
+        .join(" ")
+        .trim();
 
-      fullText +=
+      let pageText = normalText;
+
+      // If no selectable text exists, use OCR.
+      if (normalText.length < 10) {
+
+        const viewport = page.getViewport({ scale: 1.5 });
+
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+
+        await page.render({
+          canvasContext: context,
+          viewport: viewport
+        }).promise;
+
+        const result = await worker.recognize(canvas);
+
+        pageText = result.data.text.trim();
+
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+
+      allText +=
         "\n\n--- Page " + pageNumber + " ---\n\n" +
-        pageText;
+        (pageText || "[No readable text found on this page]");
+
+      output.value = allText;
+
+      progress.value = pageNumber / pdf.numPages * 100;
     }
 
-    pdfText.value = fullText;
+    const characterCount = allText.length;
 
-    if (!fullText.trim()) {
-      statusText.textContent =
-        "PDF opened, but no selectable text was found. This may be a scanned PDF.";
-    } else {
-      statusText.textContent =
-        "Success! Read " + pdf.numPages +
-        " pages and extracted " + fullText.length +
-        " characters.";
-    }
+    statusText.textContent =
+      "Completed! Processed " + pdf.numPages +
+      " pages and extracted " + characterCount + " characters.";
 
   } catch (error) {
     console.error(error);
+
     statusText.textContent =
-      "Could not read this PDF. Please try another PDF.";
+      "Error: " + error.message;
   } finally {
+
+    if (worker) {
+      await worker.terminate();
+    }
+
     readButton.disabled = false;
+  }
+}
+
+async function copyText() {
+  if (!output.value.trim()) {
+    statusText.textContent = "There is no text to copy yet.";
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(output.value);
+    statusText.textContent = "Text copied successfully!";
+  } catch (error) {
+    statusText.textContent =
+      "Copy was blocked. You can select and copy the text manually.";
   }
 }
 </script>
