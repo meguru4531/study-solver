@@ -240,19 +240,20 @@ async function readPDF() {
       "PDF opened: " + pdf.numPages + " pages. Starting OCR...";
 
     // Create one worker for both English and Hindi.
-    worker = await Tesseract.createWorker(
-      ["eng", "hin"],
-      1,
-      {
-        logger: message => {
-          if (message.status === "recognizing text") {
-            statusText.textContent =
-              "Recognizing text: " +
-              Math.round(message.progress * 100) + "%";
-          }
-        }
-      }
-    );
+worker = await Tesseract.createWorker(
+  ["eng", "hin"],
+  1,
+  {
+    langPath: "https://tessdata.projectnaptha.com/4.0.0",
+    logger: message => {
+      statusText.textContent =
+        "OCR: " + message.status +
+        (message.progress !== undefined
+          ? " (" + Math.round(message.progress * 100) + "%)"
+          : "");
+    }
+  }
+);
 
     let allText = "";
 
@@ -277,9 +278,9 @@ async function readPDF() {
       let pageText = normalText;
 
       // If no selectable text exists, use OCR.
-      if (normalText.length < 10) {
+      if (normalText.length < 50) {
 
-        const viewport = page.getViewport({ scale: 1.5 });
+        const viewport = page.getViewport({ scale: 2.5 });
 
         const canvas = document.createElement("canvas");
         const context = canvas.getContext("2d");
