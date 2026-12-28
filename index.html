@@ -317,18 +317,17 @@ async function readPDF() {
     return;
   }
 
-  const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-const isImage = file.type.startsWith("image/") || /\.(jpe?g|png|webp)$/i.test(file.name);
+ const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+  const isImage = file.type.startsWith("image/") || /\.(jpe?g|png|webp)$/i.test(file.name);
 
-if (!isPdf && !isImage) {
-  statusText.textContent = "Please select a PDF file or a JPG/PNG/WebP photo.";
-  return;
-}
+  if (!isPdf && !isImage) {
+    statusText.textContent = "Please select a PDF file or a JPG/PNG/WebP photo.";
+    return;
   }
 
   if (file.size > 25 * 1024 * 1024) {
     statusText.textContent =
-      "This version supports PDFs up to 25 MB. Try a smaller file.";
+      "This version supports files up to 25 MB. Try a smaller file.";
     return;
   }
 
@@ -337,16 +336,9 @@ if (!isPdf && !isImage) {
   progress.value = 0;
 
   try {
-    statusText.textContent = "Opening PDF...";
+    let totalPages = 1;
 
-    const buffer = await file.arrayBuffer();
-
-    const pdf = await pdfjsLib.getDocument({
-      data: new Uint8Array(buffer)
-    }).promise;
-
-
-   if (isImage) {
+    if (isImage) {
       statusText.textContent = "Loading photo...";
 
       const dataUrl = await new Promise((resolve, reject) => {
@@ -399,6 +391,8 @@ if (!isPdf && !isImage) {
           "This first version supports up to 30 pages per PDF. Please try a shorter PDF."
         );
       }
+
+      totalPages = pdf.numPages;
 
       statusText.textContent =
         "PDF opened: " + pdf.numPages + " pages. Starting Gemini AI reading...";
@@ -467,8 +461,8 @@ if (!isPdf && !isImage) {
     const characterCount = output.value.length;
 
     statusText.textContent =
-      "Completed! Processed " + pdf.numPages +
-      " pages and extracted " + characterCount + " characters.";
+      "Completed! Processed " + totalPages +
+      " page(s) and extracted " + characterCount + " characters.";
 
   } catch (error) {
     console.error(error);
