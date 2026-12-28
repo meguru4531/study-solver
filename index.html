@@ -191,11 +191,36 @@ footer {
 pdfjsLib.GlobalWorkerOptions.workerSrc =
 "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
+const apiKeyInput = document.getElementById("apiKey");
 const fileInput = document.getElementById("pdfFile");
 const statusText = document.getElementById("status");
 const output = document.getElementById("pdfText");
 const progress = document.getElementById("progress");
 const readButton = document.getElementById("readButton");
+
+// Gemini model used for reading Hindi + English handwriting
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
+const DELAY_BETWEEN_PAGES_MS = 4000;
+
+// Load saved API key from this browser only (never uploaded to GitHub)
+try {
+  const savedKey = localStorage.getItem("studySolverGeminiKey");
+  if (savedKey) {
+    apiKeyInput.value = savedKey;
+  }
+} catch (e) {}
+
+// Save API key in this browser whenever you paste or change it
+apiKeyInput.addEventListener("input", () => {
+  try {
+    const key = apiKeyInput.value.trim();
+    if (key) {
+      localStorage.setItem("studySolverGeminiKey", key);
+    } else {
+      localStorage.removeItem("studySolverGeminiKey");
+    }
+  } catch (e) {}
+});
 
 fileInput.addEventListener("change", () => {
   output.value = "";
@@ -206,7 +231,85 @@ fileInput.addEventListener("change", () => {
     : "No PDF selected yet.";
 });
 
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function readPageWithGemini(base64Image, apiKey) {
+  const endpoint =
+    "https://generativelanguage.googleapis.com/v1beta/models/" +
+    GEMINI_MODEL +
+    ":generateContent";
+
+  const prompt =
+    "Transcribe ALL text from this handwritten or printed study page accurately.\n" +
+    "- Preserve both Hindi (Devanagari script) and English text exactly as written, including mixed Hindi-English lines.\n" +
+    "- Keep headings, bullet points, numbers, formulas, and line breaks clear.\n" +
+    "- Do NOT translate, summarize, explain, or add extra commentary.\n" +
+    "- Do NOT use markdown bold stars (**) around text.\n" +
+    "- If a word is unclear, give your best reading followed by [?].\n" +
+    "- If there is no readable text on this page, reply with: [No readable text found on this page]";
+
+  const body = {
+    contents: [
+      {
+        parts: [
+          { text: prompt },
+          {
+            inline_data: {
+              mime_type: "image/jpeg",
+              data: base64Image
+            }
+          }
+        ]
+      }
+    ]
+  };
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": apiKey
+    },
+    body: JSON.stringify(body)
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    const apiMessage = data?.error?.message || ("HTTP " + response.status);
+    if (response.status === 400 || response.status === 403) {
+      throw new Error(
+        "API key error (" + apiMessage + "). Check that you pasted the full key from Google AI Studio."
+      );
+    }
+    if (response.status === 404) {
+      throw new Error(
+        "Model not found (" + GEMINI_MODEL + "). Share this exact message so we can switch it: " + apiMessage
+      );
+    }
+    if (response.status === 429) {
+      throw new Error(
+        "Free rate limit reached. Wait about 1 minute and try again. (" + apiMessage + ")"
+      );
+    }
+    throw new Error("Gemini error: " + apiMessage);
+  }
+
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const text = parts.map(part => part.text || "").join("").trim();
+  return text || "[No readable text found on this page]";
+}
+
 async function readPDF() {
+  const apiKey = apiKeyInput.value.trim();
+
+  if (!apiKey) {
+    statusText.textContent = "Please paste your Gemini API key in the box first.";
+    return;
+  }
+
   const file = fileInput.files[0];
 
   if (!file) {
@@ -229,8 +332,6 @@ async function readPDF() {
   output.value = "";
   progress.value = 0;
 
-  let worker = null;
-
   try {
     statusText.textContent = "Opening PDF...";
 
@@ -247,23 +348,7 @@ async function readPDF() {
     }
 
     statusText.textContent =
-      "PDF opened: " + pdf.numPages + " pages. Starting OCR...";
-
-    // Create one worker for both English and Hindi.
-worker = await Tesseract.createWorker(
-  ["eng", "hin"],
-  1,
-  {
-    langPath: "https://tessdata.projectnaptha.com/4.0.0",
-    logger: message => {
-      statusText.textContent =
-        "OCR: " + message.status +
-        (message.progress !== undefined
-          ? " (" + Math.round(message.progress * 100) + "%)"
-          : "");
-    }
-  }
-);
+      "PDF opened: " + pdf.numPages + " pages. Starting Gemini AI reading...";
 
     let allText = "";
 
@@ -272,43 +357,63 @@ worker = await Tesseract.createWorker(
          pageNumber++) {
 
       statusText.textContent =
-        "Processing page " + pageNumber +
+        "Rendering page " + pageNumber +
         " of " + pdf.numPages + "...";
 
       const page = await pdf.getPage(pageNumber);
 
-// Always use OCR for scanned and photographed PDF pages.
-const viewport = page.getViewport({ scale: 3 });
+      // Keep handwriting sharp while preventing huge image sizes on phone-photo PDFs
+      const rawViewport = page.getViewport({ scale: 2 });
+      const maxSide = 1800;
+      const longestSide = Math.max(rawViewport.width, rawViewport.height);
+      const finalScale = longestSide > maxSide ? (2 * maxSide) / longestSide : 2;
+      const viewport = page.getViewport({ scale: finalScale });
 
-const canvas = document.createElement("canvas");
-const context = canvas.getContext("2d");
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
 
-canvas.width = Math.ceil(viewport.width);
-canvas.height = Math.ceil(viewport.height);
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
 
-await page.render({
-  canvasContext: context,
-  viewport: viewport
-}).promise;
+      // Fill white so transparent PDF backgrounds don't turn black in JPEG
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
 
-const result = await worker.recognize(canvas);
+      await page.render({
+        canvasContext: context,
+        viewport: viewport
+      }).promise;
 
-const pageText = result.data.text.trim();
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      const base64Image = dataUrl.split(",")[1];
 
-canvas.width = 0;
-canvas.height = 0;
-      
+      canvas.width = 0;
+      canvas.height = 0;
+
+      statusText.textContent =
+        "Reading handwriting on page " + pageNumber +
+        " of " + pdf.numPages + " with Gemini AI...";
+
+      const pageText = await readPageWithGemini(base64Image, apiKey);
 
       allText +=
         "\n\n--- Page " + pageNumber + " ---\n\n" +
-        (pageText || "[No readable text found on this page]");
+        pageText;
 
-      output.value = allText;
+      output.value = allText.trimStart();
 
-      progress.value = pageNumber / pdf.numPages * 100;
+      progress.value = (pageNumber / pdf.numPages) * 100;
+
+      // Short pause between pages to help stay within free-tier limits
+      if (pageNumber < pdf.numPages) {
+        statusText.textContent =
+          "Finished page " + pageNumber + " of " + pdf.numPages +
+          ". Waiting a few seconds before next page...";
+        await wait(DELAY_BETWEEN_PAGES_MS);
+      }
     }
 
-    const characterCount = allText.length;
+    const characterCount = output.value.length;
 
     statusText.textContent =
       "Completed! Processed " + pdf.numPages +
@@ -320,11 +425,6 @@ canvas.height = 0;
     statusText.textContent =
       "Error: " + error.message;
   } finally {
-
-    if (worker) {
-      await worker.terminate();
-    }
-
     readButton.disabled = false;
   }
 }
@@ -344,6 +444,6 @@ async function copyText() {
   }
 }
 </script>
-
+  
 </body>
 </html>
